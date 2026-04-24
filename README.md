@@ -176,3 +176,4 @@ The system was designed to grow with the organization — not to over-engineer y
 
 Program and Operations Lead at the organization. Background in healthcare operations, EDI analysis, and product management across startups and enterprise. Google Data Analytics Certificate. Machine Learning for Product Managers (Duke). This project was built using Claude as a development collaborator — the product decisions, architectural tradeoffs, and operational requirements are mine.
 # sgr-volunteer-portal
+# sgr-volunteer-portal
