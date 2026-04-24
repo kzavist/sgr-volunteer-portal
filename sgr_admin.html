@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGR Admin Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black:  #0a0a0a; --ink: #111318; --card: #16181f; --border: #2a2d38;
+    --pink: #e8318a; --pink-d: #b02268; --purple: #7b3fe4;
+    --teal: #3ecfb2; --white: #f0eef8; --muted: #7a7d8e;
+    --warn: #f5a623; --danger: #e8314a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--black); color: var(--white);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; min-height: 100vh;
+    background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(123,63,228,0.15) 0%, transparent 70%),
+                      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(232,49,138,0.08) 0%, transparent 60%);
+  }
+  .header {
+    background: linear-gradient(135deg, #0d0d1a 0%, #1a0a2e 50%, #0d1a1a 100%);
+    border-bottom: 2px solid var(--pink); padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 32px rgba(232,49,138,0.12);
+  }
+  .header-brand { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.08em; }
+  .header-brand .sgr { color: var(--pink); }
+  .header-brand .sep { color: var(--muted); margin: 0 0.4rem; font-size: 1rem; }
+  .header-brand .lbl { color: var(--teal); font-size: 1rem; letter-spacing: 0.15em; }
+  .header-tab {
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--pink); background: rgba(232,49,138,0.12);
+    border: 1px solid rgba(232,49,138,0.3); padding: 0.3rem 0.9rem; border-radius: 2rem;
+  }
+  .container { max-width: 940px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; letter-spacing: 0.05em; line-height: 1; margin-bottom: 0.35rem; }
+  .page-title span { color: var(--pink); }
+  .page-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 2rem; font-weight: 300; }
+  .tabs {
+    display: flex; gap: 0.25rem; background: var(--ink);
+    border-radius: 0.6rem; padding: 0.3rem; border: 1px solid var(--border);
+    margin-bottom: 2rem; flex-wrap: wrap;
+  }
+  .tab {
+    flex: 1; min-width: 110px; padding: 0.6rem 0.75rem; border: none;
+    background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 0.4rem; cursor: pointer; transition: all 0.18s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--white); }
+  .tab.active { background: var(--pink); color: #fff; box-shadow: 0 2px 12px rgba(232,49,138,0.35); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.75rem; margin-bottom: 1.25rem; }
+  .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; letter-spacing: 0.06em; color: var(--teal); margin-bottom: 1.25rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field.span2 { grid-column: span 2; }
+  label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  label .req { color: var(--pink); margin-left: 2px; }
+  input[type="text"], input[type="date"], select, textarea {
+    background: var(--ink); border: 1px solid var(--border); border-radius: 0.5rem;
+    color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.92rem;
+    padding: 0.6rem 0.8rem; transition: border-color 0.18s, box-shadow 0.18s;
+    width: 100%; -webkit-appearance: none; appearance: none;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(232,49,138,0.12); }
+  select option { background: var(--ink); }
+  textarea { resize: vertical; min-height: 76px; }
+  .other-wrap { display: none; margin-top: 0.4rem; }
+  .other-wrap.on { display: flex; flex-direction: column; gap: 0.4rem; }
+  .pill-group { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .pill-btn {
+    padding: 0.45rem 1rem; border-radius: 2rem; border: 1.5px solid var(--border);
+    background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pill-btn:hover { border-color: var(--white); color: var(--white); }
+  .p-clean   { background: var(--teal);   border-color: var(--teal);   color: #000; }
+  .p-pending { background: var(--warn);   border-color: var(--warn);   color: #000; }
+  .p-failed  { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .p-banned  { background: #000;          border-color: var(--danger); color: var(--danger); }
+  .p-yes     { background: var(--teal);   border-color: var(--teal);   color: #000; }
+  .p-no      { background: rgba(232,49,74,0.18); border-color: var(--danger); color: var(--danger); }
+  .check-group { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .ck-label {
+    display: flex; align-items: center; gap: 0.3rem;
+    background: var(--ink); border: 1.5px solid var(--border); border-radius: 2rem;
+    padding: 0.32rem 0.7rem; cursor: pointer;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--muted); transition: all 0.15s; user-select: none;
+  }
+  .ck-label:hover { border-color: var(--teal); color: var(--teal); }
+  .ck-label input { display: none; }
+  .ck-label.on { background: rgba(62,207,178,0.15); border-color: var(--teal); color: var(--teal); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink) 0%, var(--pink-d) 100%);
+    border: none; border-radius: 0.5rem; color: white; cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 0.1em;
+    padding: 0.8rem 2rem; margin-top: 0.75rem; transition: all 0.18s;
+    box-shadow: 0 4px 20px rgba(232,49,138,0.25); width: 100%;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(232,49,138,0.4); }
+  .btn-ghost {
+    background: none; border: 1px dashed var(--border); color: var(--muted);
+    border-radius: 0.4rem; padding: 0.4rem 0.8rem; cursor: pointer;
+    font-size: 0.8rem; width: 100%; margin-top: 0.25rem; transition: all 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  .data-table th { text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .alert-row td { background: rgba(232,49,74,0.04) !important; }
+  .badge { display: inline-block; padding: 0.18rem 0.6rem; border-radius: 2rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .b-clean   { background: rgba(62,207,178,0.15);  color: var(--teal);   border: 1px solid rgba(62,207,178,0.3); }
+  .b-pending { background: rgba(245,166,35,0.15);  color: var(--warn);   border: 1px solid rgba(245,166,35,0.3); }
+  .b-failed  { background: rgba(232,49,74,0.15);   color: var(--danger); border: 1px solid rgba(232,49,74,0.3); }
+  .b-banned  { background: #000; color: var(--danger); border: 1px solid var(--danger); }
+  .b-none    { background: rgba(122,125,142,0.12); color: var(--muted);  border: 1px solid rgba(122,125,142,0.3); }
+  .b-ok      { background: rgba(62,207,178,0.12);  color: var(--teal);   border: 1px solid rgba(62,207,178,0.25); }
+  .vol-card { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.25rem 1.5rem; margin-bottom: 0.75rem; cursor: pointer; transition: border-color 0.18s, box-shadow 0.18s; }
+  .vol-card:hover { border-color: var(--pink); box-shadow: 0 4px 20px rgba(232,49,138,0.1); }
+  .vol-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+  .vol-name { font-weight: 600; font-size: 0.98rem; }
+  .vol-email { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+  .badge-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .avail-row { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.65rem; }
+  .avail-chip { font-size: 0.72rem; background: rgba(62,207,178,0.08); border: 1px solid rgba(62,207,178,0.2); border-radius: 0.3rem; padding: 0.2rem 0.5rem; color: var(--teal); }
+  .vol-notes { margin-top: 0.65rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.5rem; }
+  .stat-row { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .stat-box { flex: 1; min-width: 100px; background: var(--card); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.85rem 1.1rem; }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; }
+  .stat-lbl { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 0.2rem; }
+  .drawer {
+    position: fixed; right: 0; top: 0; bottom: 0; width: 440px; max-width: 100vw;
+    background: var(--card); border-left: 2px solid var(--pink);
+    padding: 1.75rem; overflow-y: auto; z-index: 300;
+    box-shadow: -8px 0 40px rgba(0,0,0,0.6);
+    transform: translateX(100%); transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 299; display: none; }
+  .drawer-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .drawer-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.06em; color: var(--teal); }
+  .drawer-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+  .drawer-close:hover { color: var(--white); }
+  .sec-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--purple); margin-bottom: 0.65rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.1rem 0; }
+  .instr-row { display: flex; gap: 0.5rem; align-items: flex-start; margin-bottom: 0.5rem; }
+  .instr-row select { flex: 1.2; background: var(--ink); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--white); padding: 0.55rem 0.7rem; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; -webkit-appearance: none; }
+  .instr-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 0.4rem; }
+  .instr-remove:hover { color: var(--danger); }
+  .notice { background: rgba(123,63,228,0.1); border: 1px solid rgba(123,63,228,0.25); border-radius: 0.5rem; padding: 0.65rem 0.9rem; font-size: 0.82rem; color: #b08cf0; margin-bottom: 1rem; }
+  .loading, .empty { text-align: center; color: var(--muted); padding: 3rem; font-size: 0.88rem; }
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.9rem 1.4rem; font-size: 0.88rem; font-weight: 500; display: flex; align-items: center; gap: 0.65rem; box-shadow: 0 8px 32px rgba(0,0,0,0.5); transform: translateY(130%); transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 999; max-width: 340px; }
+  .toast.show { transform: translateY(0); }
+  .toast.success { border-left: 3px solid var(--teal); }
+  .toast.error   { border-left: 3px solid var(--danger); }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .field.span2 { grid-column: span 1; } .drawer { width: 100vw; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-brand"><span class="sgr">SGR</span><span class="sep">|</span><span class="lbl">Admin Portal</span></div>
+  <div class="header-tab" id="hdr-tab">Background Checks</div>
+</header>
+
+<div class="container">
+  <div class="page-title">Scranton <span>Girls Rock</span></div>
+  <p class="page-sub">Volunteer management — 2026 camp season</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="go('bglog')">Log BG Check</button>
+    <button class="tab" onclick="go('bgstatus')">BG Status</button>
+    <button class="tab" onclick="go('certlog')">Log Certification</button>
+    <button class="tab" onclick="go('certstatus')">Cert Status</button>
+    <button class="tab" onclick="go('outreach')">Outreach Tracker</button>
+  </div>
+
+  <!-- TAB: Log BG Check -->
+  <div class="tab-panel active" id="tab-bglog">
+    <div class="card">
+      <div class="card-title">⚡ Log a Background Check</div>
+      <div class="form-grid">
+        <div class="field span2">
+          <label>Volunteer <span class="req">*</span></label>
+          <select id="bg-vol" onchange="onBgVol()"><option value="">— Select a volunteer —</option></select>
+        </div>
+        <div class="field span2" id="bg-notice" style="display:none"><div class="notice">⚡ Existing record found — pre-filled. Save to update.</div></div>
+        <div class="field">
+          <label>Check Type <span class="req">*</span></label>
+          <select id="bg-type" onchange="document.getElementById('bg-other').classList.toggle('on',this.value==='Other')">
+            <option value="">— Select type —</option>
+            <option>PATCH (Pennsylvania)</option>
+            <option>FBI</option>
+            <option>Child Abuse History</option>
+            <option>Sex Offender Registry</option>
+            <option value="Other">Other</option>
+          </select>
+          <div class="other-wrap" id="bg-other"><input type="text" id="bg-other-txt" placeholder="Describe check type..."></div>
+        </div>
+        <div class="field">
+          <label>Result <span class="req">*</span></label>
+          <div class="pill-group" id="bg-status-grp">
+            <button class="pill-btn p-pending" data-v="Pending" onclick="setBgSt(this)">⏳ Pending</button>
+            <button class="pill-btn" data-v="Clean"   onclick="setBgSt(this)">✅ Clean</button>
+            <button class="pill-btn" data-v="Failed"  onclick="setBgSt(this)">❌ Failed</button>
+            <button class="pill-btn" data-v="Banned"  onclick="setBgSt(this)">🚫 Banned</button>
+          </div>
+          <input type="hidden" id="bg-st" value="Pending">
+        </div>
+        <div class="field"><label>Date Requested</label><input type="date" id="bg-req"></div>
+        <div class="field"><label>Date Completed</label><input type="date" id="bg-comp" onchange="bgAutoExpiry()"></div>
+        <div class="field"><label>Date Received</label><input type="date" id="bg-recv"></div>
+        <div class="field">
+          <label>Expiry <span style="font-weight:300;text-transform:none;letter-spacing:0">(auto +5 yrs, editable)</span></label>
+          <input type="date" id="bg-exp">
+        </div>
+        <div class="field span2"><label>Notes</label><textarea id="bg-notes" placeholder="Additional context..."></textarea></div>
+      </div>
+      <button class="btn-primary" onclick="saveBg()">⚡ SAVE BACKGROUND CHECK</button>
+    </div>
+  </div>
+
+  <!-- TAB: BG Status -->
+  <div class="tab-panel" id="tab-bgstatus">
+    <div class="card">
+      <div class="card-title">📋 Background Check Status — All Volunteers</div>
+      <div id="bg-tbl"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- TAB: Log Cert -->
+  <div class="tab-panel" id="tab-certlog">
+    <div class="card">
+      <div class="card-title">🎓 Log a Certification or License</div>
+      <div class="form-grid">
+        <div class="field span2">
+          <label>Volunteer <span class="req">*</span></label>
+          <select id="cert-vol" onchange="onCertVol()"><option value="">— Select a volunteer —</option></select>
+        </div>
+        <div class="field span2" id="cert-notice" style="display:none"><div class="notice">⚡ Existing record found — pre-filled. Save to update.</div></div>
+        <div class="field">
+          <label>Certification Type <span class="req">*</span></label>
+          <select id="cert-type" onchange="onCertType()">
+            <option value="">— Select type —</option>
+            <option>Nursing License</option>
+            <option>Nurse Liability Insurance</option>
+            <option>CPR</option>
+            <option>First Aid</option>
+            <option>BIPOC / DEI Training</option>
+            <option>LGTBQIA+ Counseling</option>
+            <option>Licensed Therapist / Counseling</option>
+            <option value="Other">Other</option>
+          </select>
+          <div class="other-wrap" id="cert-other"><input type="text" id="cert-other-txt" placeholder="Describe certification..."></div>
+        </div>
+        <div class="field">
+          <label>Verified</label>
+          <div class="pill-group">
+            <button class="pill-btn" data-v="0" onclick="setCertV(this)">⏳ Self-Reported</button>
+            <button class="pill-btn" data-v="1" onclick="setCertV(this)">✅ Verified</button>
+          </div>
+          <input type="hidden" id="cert-vf" value="0">
+        </div>
+        <div class="field"><label>License / Policy Number</label><input type="text" id="cert-lic" placeholder="e.g. RN-123456"></div>
+        <div class="field span2"><label>Issuing Organization</label><input type="text" id="cert-org" placeholder="e.g. PA State Board of Nursing..."></div>
+        <div class="field"><label>Date Issued <span class="req">*</span></label><input type="date" id="cert-iss" onchange="certAutoExp()"></div>
+        <div class="field">
+          <label>Expiry <span style="font-weight:300;text-transform:none;letter-spacing:0">(auto-suggested, editable)</span></label>
+          <input type="date" id="cert-exp">
+          <span id="cert-hint" style="font-size:0.73rem;color:var(--teal);margin-top:0.15rem"></span>
+        </div>
+        <div class="field span2"><label>Notes</label><textarea id="cert-notes" placeholder="Additional context..."></textarea></div>
+      </div>
+      <button class="btn-primary" onclick="saveCert()">⚡ SAVE CERTIFICATION</button>
+    </div>
+  </div>
+
+  <!-- TAB: Cert Status -->
+  <div class="tab-panel" id="tab-certstatus">
+    <div class="card">
+      <div class="card-title">📋 Certifications — All Volunteers</div>
+      <div id="cert-tbl"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- TAB: Outreach -->
+  <div class="tab-panel" id="tab-outreach">
+    <div class="stat-row" id="o-stats"></div>
+    <div id="o-cards"><div class="loading">Loading volunteers...</div></div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="drawer-overlay" id="d-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hdr">
+    <div class="drawer-title" id="d-name">Volunteer</div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <input type="hidden" id="d-pid">
+
+  <div style="margin-bottom:1rem">
+    <div class="sec-title">Email Outreach</div>
+    <div class="field" style="margin-bottom:0.65rem">
+      <label>Email Sent?</label>
+      <div class="pill-group">
+        <button class="pill-btn" id="d-eno" onclick="dt('email',0)">❌ Not Yet</button>
+        <button class="pill-btn" id="d-eys" onclick="dt('email',1)">✅ Sent</button>
+      </div>
+    </div>
+    <div class="field" id="d-edate-wrap" style="display:none">
+      <label>Date Sent</label><input type="date" id="d-edate">
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div style="margin-bottom:1rem">
+    <div class="sec-title">Follow Up</div>
+    <div class="field">
+      <label>Follow Up Needed?</label>
+      <div class="pill-group">
+        <button class="pill-btn" id="d-fun" onclick="dt('followup',0)">✅ No</button>
+        <button class="pill-btn" id="d-fuy" onclick="dt('followup',1)">⚠️ Yes — Follow Up</button>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div style="margin-bottom:1rem">
+    <div class="sec-title">Confirmations</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem">
+      <div class="field"><label>Role Confirmed?</label>
+        <div class="pill-group">
+          <button class="pill-btn" id="d-rnn" onclick="dt('rneed',0)">❌ No</button>
+          <button class="pill-btn" id="d-rny" onclick="dt('rneed',1)">✅ Yes</button>
+        </div>
+      </div>
+      <div class="field"><label>Schedule Confirmed?</label>
+        <div class="pill-group">
+          <button class="pill-btn" id="d-snn" onclick="dt('sneed',0)">❌ No</button>
+          <button class="pill-btn" id="d-sny" onclick="dt('sneed',1)">✅ Yes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div style="margin-bottom:1rem">
+    <div class="sec-title">Day-by-Day Availability — Camp Week 2026</div>
+    <div style="display:flex;flex-direction:column;gap:0.5rem">
+      <div class="field"><label>Mon Jun 22</label><input type="text" id="d-mon" placeholder="All Day or 9am–5pm"></div>
+      <div class="field"><label>Tue Jun 23</label><input type="text" id="d-tue" placeholder="All Day or 9am–5pm"></div>
+      <div class="field"><label>Wed Jun 24</label><input type="text" id="d-wed" placeholder="All Day or 9am–5pm"></div>
+      <div class="field"><label>Thu Jun 25</label><input type="text" id="d-thu" placeholder="All Day or 9am–5pm"></div>
+      <div class="field"><label>Fri Jun 26</label><input type="text" id="d-fri" placeholder="All Day or 9am–5pm"></div>
+      <div class="field"><label>Sat Jun 27 (Showcase)</label><input type="text" id="d-sat" placeholder="All Day or 10am–8pm"></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div style="margin-bottom:1rem">
+    <div class="sec-title">Instruments They Can Teach</div>
+    <div id="instr-rows"></div>
+    <button class="btn-ghost" onclick="addInstr()">+ Add Instrument</button>
+  </div>
+
+  <hr class="divider">
+
+  <div class="field" style="margin-bottom:1.25rem">
+    <div class="sec-title">Notes</div>
+    <textarea id="d-notes" placeholder="Additional context..."></textarea>
+  </div>
+
+  <button class="btn-primary" onclick="saveDrawer()">⚡ SAVE</button>
+</div>
+
+<div class="toast" id="toast"><span id="t-icon">✅</span><span id="t-msg">Saved</span></div>
+
+<script>
+const API = 'http://localhost:5050';
+const TABS = ['bglog','bgstatus','certlog','certstatus','outreach'];
+const TAB_LABELS = { bglog:'Background Checks', bgstatus:'Background Checks', certlog:'Certifications', certstatus:'Certifications', outreach:'Outreach Tracker' };
+const CERT_EXP = {
+  'Nursing License':{ years:2, hint:'PA standard: 2 yrs — verify on license' },
+  'Nurse Liability Insurance':{ years:1, hint:'Typical: 1 yr — verify on policy' },
+  'CPR':{ years:2, hint:'Standard: 2 yrs — verify on card' },
+  'First Aid':{ years:2, hint:'Standard: 2 yrs — verify on card' },
+  'BIPOC / DEI Training':{ years:null, hint:'No standard expiry — set manually if needed' },
+  'LGTBQIA+ Counseling':{ years:null, hint:'No standard expiry — set manually if needed' },
+  'Licensed Therapist / Counseling':{ years:null, hint:'Varies — enter from license' },
+  'Other':{ years:null, hint:'Enter expiry manually' },
+};
+const INSTRS = ['Guitar','Bass','Drums','Keys','Songwriting','Music Theory','Vocals','Other'];
+const LEVELS = ['Beginner','Intermediate','Advanced','All Levels'];
+let dSt = {}, allInstDB = [], toastT;
+
+window.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('bg-req').value = today();
+  try {
+    const vols = await fetch(`${API}/volunteers`).then(r=>r.json());
+    allInstDB = vols;
+    ['bg-vol','cert-vol'].forEach(id => {
+      const s = document.getElementById(id);
+      vols.forEach(v => { const o=document.createElement('option'); o.value=v.person_id; o.textContent=`${v.full_name} (${v.sgr_id})`; s.appendChild(o); });
+    });
+  } catch(e) { toast('Cannot connect — is sgr_server.py running?','error'); }
+});
+
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function go(tab) {
+  TABS.forEach((t,i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t===tab);
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+  document.getElementById('hdr-tab').textContent = TAB_LABELS[tab]||'';
+  if (tab==='bgstatus')   loadBgTbl();
+  if (tab==='certstatus') loadCertTbl();
+  if (tab==='outreach')   loadOutreach();
+}
+
+// ── BG CHECK ──
+function resetBg() {
+  ['bg-type','bg-other-txt','bg-comp','bg-recv','bg-exp','bg-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bg-other').classList.remove('on');
+  document.getElementById('bg-notice').style.display='none';
+  document.getElementById('bg-req').value = today();
+  document.querySelectorAll('#bg-status-grp .pill-btn').forEach(b=>{ b.className='pill-btn'+(b.dataset.v==='Pending'?' p-pending':''); });
+  document.getElementById('bg-st').value='Pending';
+}
+
+async function onBgVol() {
+  resetBg();
+  const pid=document.getElementById('bg-vol').value; if(!pid)return;
+  try {
+    const d=await fetch(`${API}/background_check/${pid}`).then(r=>r.json());
+    if(d&&d.check_id) {
+      document.getElementById('bg-notice').style.display='block';
+      document.getElementById('bg-type').value=d.check_type||'';
+      document.getElementById('bg-comp').value=d.completed_date||'';
+      document.getElementById('bg-recv').value=d.received_date||'';
+      document.getElementById('bg-exp').value=d.expiry_date||'';
+      document.getElementById('bg-req').value=d.request_date||today();
+      document.getElementById('bg-notes').value=d.notes||'';
+      if(d.status){const b=document.querySelector(`#bg-status-grp .pill-btn[data-v="${d.status}"]`);if(b)setBgSt(b);}
+    }
+  } catch(e){}
+}
+
+function setBgSt(btn) {
+  document.querySelectorAll('#bg-status-grp .pill-btn').forEach(b=>b.className='pill-btn');
+  const m={Pending:'p-pending',Clean:'p-clean',Failed:'p-failed',Banned:'p-banned'};
+  btn.classList.add(m[btn.dataset.v]||'');
+  document.getElementById('bg-st').value=btn.dataset.v;
+  if((btn.dataset.v==='Clean'||btn.dataset.v==='Failed')&&!document.getElementById('bg-comp').value){
+    document.getElementById('bg-comp').value=today(); bgAutoExpiry();
+  }
+}
+
+function bgAutoExpiry() {
+  const d=document.getElementById('bg-comp').value;
+  if(d){const e=new Date(d);e.setFullYear(e.getFullYear()+5);document.getElementById('bg-exp').value=e.toISOString().split('T')[0];}
+}
+
+async function saveBg() {
+  const pid=document.getElementById('bg-vol').value;
+  const type=document.getElementById('bg-type').value;
+  const st=document.getElementById('bg-st').value;
+  if(!pid){toast('Select a volunteer','error');return;}
+  if(!type){toast('Select a check type','error');return;}
+  let ft=type==='Other'?document.getElementById('bg-other-txt').value.trim():type;
+  if(!ft){toast('Describe check type','error');return;}
+  try {
+    const d=await fetch(`${API}/background_check`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      person_id:parseInt(pid),check_type:ft,status:st,
+      request_date:document.getElementById('bg-req').value||null,
+      completed_date:document.getElementById('bg-comp').value||null,
+      received_date:document.getElementById('bg-recv').value||null,
+      expiry_date:document.getElementById('bg-exp').value||null,
+      notes:document.getElementById('bg-notes').value||null,
+    })}).then(r=>r.json());
+    if(d.success){toast(`✅ Saved for ${d.name}`,'success');document.getElementById('bg-vol').value='';resetBg();}
+    else toast(d.error||'Error saving','error');
+  } catch(e){toast('Server not responding','error');}
+}
+
+async function loadBgTbl() {
+  const w=document.getElementById('bg-tbl'); w.innerHTML='<div class="loading">Loading...</div>';
+  try {
+    const data=await fetch(`${API}/bg_check_status`).then(r=>r.json());
+    const t=today(), s=new Date(Date.now()+60*864e5).toISOString().split('T')[0];
+    const bc=v=>({'Clean':'b-clean','Pending':'b-pending','Failed':'b-failed','Banned':'b-banned'}[v]||'b-none');
+    const fl=r=>{if(!r.status)return'❌ No check';if(r.status==='Banned')return'🚫 Banned';if(r.status==='Failed')return'❌ Failed';if(r.status==='Pending')return'⏳ Pending';if(r.expiry_date&&r.expiry_date<t)return'❌ Expired';if(r.expiry_date&&r.expiry_date<=s)return'⚠️ Expiring soon';return'✅ Valid';};
+    const na=r=>!r.status||['Banned','Failed','Pending'].includes(r.status)||(r.expiry_date&&r.expiry_date<=s);
+    w.innerHTML=`<table class="data-table"><thead><tr><th>SGR ID</th><th>Name</th><th>Type</th><th>Completed</th><th>Expiry</th><th>Status</th><th>Flag</th></tr></thead><tbody>${data.map(r=>`<tr class="${na(r)?'alert-row':''}"><td style="color:var(--muted);font-size:0.78rem">${r.sgr_id||'—'}</td><td style="font-weight:500">${r.full_name}</td><td>${r.check_type||'—'}</td><td style="color:var(--muted)">${r.completed_date||'—'}</td><td style="color:var(--muted)">${r.expiry_date||'—'}</td><td><span class="badge ${bc(r.status)}">${r.status||'None'}</span></td><td style="font-size:0.8rem">${fl(r)}</td></tr>`).join('')}</tbody></table>`;
+  } catch(e){w.innerHTML='<div class="empty">Could not load.</div>';}
+}
+
+// ── CERTIFICATIONS ──
+function resetCert() {
+  ['cert-type','cert-other-txt','cert-lic','cert-org','cert-iss','cert-exp','cert-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cert-hint').textContent='';
+  document.getElementById('cert-other').classList.remove('on');
+  document.getElementById('cert-notice').style.display='none';
+  document.querySelectorAll('#tab-certlog .pill-btn').forEach(b=>b.className='pill-btn');
+  document.getElementById('cert-vf').value='0';
+}
+function onCertVol(){ resetCert(); }
+
+async function onCertType() {
+  const val=document.getElementById('cert-type').value;
+  document.getElementById('cert-other').classList.toggle('on',val==='Other');
+  document.getElementById('cert-hint').textContent='';
+  const orgs={'Nursing License':'PA State Board of Nursing','CPR':'American Heart Association','First Aid':'American Red Cross'};
+  const of=document.getElementById('cert-org'); if(orgs[val]&&!of.value)of.value=orgs[val];
+  const pid=document.getElementById('cert-vol').value;
+  if(!pid||!val||val==='Other')return;
+  try {
+    const d=await fetch(`${API}/certification/${pid}?type=${encodeURIComponent(val)}`).then(r=>r.json());
+    if(d&&d.cert_id){
+      document.getElementById('cert-notice').style.display='block';
+      document.getElementById('cert-lic').value=d.license_number||'';
+      document.getElementById('cert-org').value=d.issuing_org||'';
+      document.getElementById('cert-iss').value=d.issued_date||'';
+      document.getElementById('cert-exp').value=d.expiry_date||'';
+      document.getElementById('cert-notes').value=d.notes||'';
+      document.getElementById('cert-vf').value=d.verified||'0';
+      const vb=document.querySelector(`#tab-certlog .pill-btn[data-v="${d.verified||0}"]`);if(vb)setCertV(vb);
+    }
+  } catch(e){}
+  certAutoExp();
+}
+
+function certAutoExp() {
+  const val=document.getElementById('cert-type').value;
+  const iss=document.getElementById('cert-iss').value;
+  const rule=CERT_EXP[val]; if(!rule)return;
+  document.getElementById('cert-hint').textContent=rule.hint;
+  if(rule.years&&iss&&!document.getElementById('cert-exp').value){
+    const e=new Date(iss);e.setFullYear(e.getFullYear()+rule.years);
+    document.getElementById('cert-exp').value=e.toISOString().split('T')[0];
+  }
+}
+
+function setCertV(btn) {
+  document.querySelectorAll('#tab-certlog .pill-btn').forEach(b=>b.className='pill-btn');
+  btn.classList.add(btn.dataset.v==='1'?'p-clean':'p-pending');
+  document.getElementById('cert-vf').value=btn.dataset.v;
+}
+
+async function saveCert() {
+  const pid=document.getElementById('cert-vol').value;
+  const type=document.getElementById('cert-type').value;
+  const iss=document.getElementById('cert-iss').value;
+  if(!pid){toast('Select a volunteer','error');return;}
+  if(!type){toast('Select a certification type','error');return;}
+  if(!iss){toast('Enter issued date','error');return;}
+  let ft=type==='Other'?document.getElementById('cert-other-txt').value.trim():type;
+  if(!ft){toast('Describe certification','error');return;}
+  try {
+    const d=await fetch(`${API}/certification`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      person_id:parseInt(pid),cert_type:ft,
+      license_number:document.getElementById('cert-lic').value||null,
+      issuing_org:document.getElementById('cert-org').value||null,
+      issued_date:iss,expiry_date:document.getElementById('cert-exp').value||null,
+      verified:parseInt(document.getElementById('cert-vf').value||'0'),
+      notes:document.getElementById('cert-notes').value||null,
+    })}).then(r=>r.json());
+    if(d.success){toast(`✅ Saved for ${d.name}`,'success');document.getElementById('cert-vol').value='';resetCert();}
+    else toast(d.error||'Error','error');
+  } catch(e){toast('Server not responding','error');}
+}
+
+async function loadCertTbl() {
+  const w=document.getElementById('cert-tbl');w.innerHTML='<div class="loading">Loading...</div>';
+  try {
+    const data=await fetch(`${API}/cert_status`).then(r=>r.json());
+    if(!data.length){w.innerHTML='<div class="empty">No certification records yet.</div>';return;}
+    const t=today(),s=new Date(Date.now()+60*864e5).toISOString().split('T')[0];
+    const fl=r=>{if(!r.expiry_date)return'—';if(r.expiry_date<t)return'❌ Expired';if(r.expiry_date<=s)return'⚠️ Expiring';return'✅ Valid';};
+    w.innerHTML=`<table class="data-table"><thead><tr><th>SGR ID</th><th>Name</th><th>Certification</th><th>License/Policy #</th><th>Issuing Org</th><th>Issued</th><th>Expiry</th><th>Verified</th><th>Flag</th></tr></thead><tbody>${data.map(r=>`<tr><td style="color:var(--muted);font-size:0.78rem">${r.sgr_id||'—'}</td><td style="font-weight:500">${r.full_name}</td><td>${r.cert_type}</td><td style="color:var(--muted);font-size:0.8rem">${r.license_number||'—'}</td><td style="color:var(--muted);font-size:0.8rem">${r.issuing_org||'—'}</td><td style="color:var(--muted)">${r.issued_date||'—'}</td><td style="color:var(--muted)">${r.expiry_date||'—'}</td><td><span class="badge ${r.verified?'b-ok':'b-pending'}">${r.verified?'Verified':'Self-reported'}</span></td><td style="font-size:0.8rem">${fl(r)}</td></tr>`).join('')}</tbody></table>`;
+  } catch(e){w.innerHTML='<div class="empty">Could not load.</div>';}
+}
+
+// ── OUTREACH ──
+async function loadOutreach() {
+  const w=document.getElementById('o-cards');w.innerHTML='<div class="loading">Loading...</div>';
+  try {
+    const data=await fetch(`${API}/outreach`).then(r=>r.json());
+    // Sort: follow up needed → not emailed → emailed (alpha)
+    data.sort((a,b) => {
+      const score = v => {
+        if (v.follow_up_needed) return 0;
+        if (!v.email_sent) return 1;
+        return 2;
+      };
+      const sa=score(a), sb=score(b);
+      if (sa!==sb) return sa-sb;
+      return (a.full_name||'').localeCompare(b.full_name||'');
+    });
+    const em=data.filter(v=>v.email_sent).length, bc=data.filter(v=>v.bg_status==='Clean').length, fu=data.filter(v=>v.follow_up_needed).length, na=data.filter(v=>!v.email_sent||v.bg_status!=='Clean'||v.follow_up_needed).length;
+    document.getElementById('o-stats').innerHTML=`
+      <div class="stat-box"><div class="stat-num" style="color:var(--white)">${data.length}</div><div class="stat-lbl">Volunteers</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--teal)">${em}</div><div class="stat-lbl">Emailed</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--teal)">${bc}</div><div class="stat-lbl">BG Clean</div></div>
+      <div class="stat-box" style="border-color:${fu?'rgba(245,166,35,0.4)':'var(--border)'}"><div class="stat-num" style="color:${fu?'var(--warn)':'var(--teal)'}">${fu}</div><div class="stat-lbl">Follow Up</div></div>
+      <div class="stat-box" style="border-color:${na?'rgba(232,49,74,0.4)':'var(--border)'}"><div class="stat-num" style="color:${na?'var(--danger)':'var(--teal)'}">${na}</div><div class="stat-lbl">Needs Action</div></div>`;
+    const bb=s=>{if(!s)return'<span class="badge b-none">No BG</span>';const c={Clean:'b-clean',Pending:'b-pending',Failed:'b-failed',Banned:'b-banned'}[s]||'b-none';return`<span class="badge ${c}">${s}</span>`;};
+    const days=['mon','tue','wed','thu','fri','sat'],dl=['Mon 6/22','Tue 6/23','Wed 6/24','Thu 6/25','Fri 6/26','Sat 6/27'];
+    w.innerHTML=data.map(v=>`
+      <div class="vol-card" onclick='openDrawer(${JSON.stringify(v).replace(/'/g,"&#39;")})'>
+        <div class="vol-top">
+          <div><div class="vol-name">${v.full_name} <span style="font-size:0.75rem;color:var(--muted)">${v.sgr_id}</span></div><div class="vol-email">${v.email||''}</div></div>
+          <div class="badge-row">
+            ${v.follow_up_needed?'<span class="badge" style="background:rgba(245,166,35,0.2);color:var(--warn);border:1px solid rgba(245,166,35,0.4)">⚠️ Follow Up</span>':''}
+            ${v.email_sent?`<span class="badge b-ok">✉️ Emailed${v.email_sent_date?' '+v.email_sent_date:''}</span>`:`<span class="badge b-pending">✉️ Not Emailed</span>`}
+            ${bb(v.bg_status)}
+            ${v.availability_tier?`<span class="badge b-none">${v.availability_tier}</span>`:''}
+          </div>
+        </div>
+        <div class="badge-row" style="margin-top:0.6rem">
+          ${v.role_clarification_needed?'<span class="badge b-ok">✅ Role confirmed</span>':'<span class="badge b-pending">⚠️ Role unconfirmed</span>'}
+          ${v.schedule_clarification_needed?'<span class="badge b-ok">✅ Schedule confirmed</span>':'<span class="badge b-pending">⚠️ Schedule unconfirmed</span>'}
+        </div>
+        ${days.some(d=>v['avail_'+d])?`<div class="avail-row">${days.map((d,i)=>v['avail_'+d]?`<span class="avail-chip">${dl[i]}: ${v['avail_'+d]}</span>`:'').join('')}</div>`:''}
+        ${v.notes?`<div class="vol-notes">${v.notes}</div>`:''}
+      </div>`).join('');
+  } catch(e){w.innerHTML='<div class="empty">Could not load. Is sgr_server.py running?</div>';}
+}
+
+function resetDrawer() {
+  dSt={};
+  ['d-edate','d-mon','d-tue','d-wed','d-thu','d-fri','d-sat','d-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('d-edate-wrap').style.display='none';
+  document.getElementById('instr-rows').innerHTML='';
+  ['d-eno','d-eys','d-rnn','d-rny','d-snn','d-sny','d-fun','d-fuy'].forEach(id=>document.getElementById(id).className='pill-btn');
+}
+
+async function openDrawer(v) {
+  resetDrawer(); dSt={...v};
+  document.getElementById('d-pid').value=v.person_id;
+  document.getElementById('d-name').textContent=v.full_name;
+  document.getElementById('d-edate').value=v.email_sent_date||'';
+  ['mon','tue','wed','thu','fri','sat'].forEach(d=>document.getElementById('d-'+d).value=v['avail_'+d]||'');
+  document.getElementById('d-notes').value=v.notes||'';
+  dt('email',v.email_sent||0,false);
+  dt('rneed',v.role_clarification_needed||0,false);
+  dt('sneed',v.schedule_clarification_needed||0,false);
+  dt('followup',v.follow_up_needed||0,false);
+  try {
+    const r=await fetch(`${API}/volunteer_instruments/${v.person_id}`).then(r=>r.json());
+    (r.assigned||[]).forEach(i=>addInstr(i));
+  } catch(e){}
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('d-overlay').style.display='block';
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('d-overlay').style.display='none';
+}
+
+function dt(key, val, save=true) {
+  const map={email:['d-eno','d-eys'],rneed:['d-rnn','d-rny'],sneed:['d-snn','d-sny'],followup:['d-fun','d-fuy']};
+  const [nid,yid]=map[key];
+  document.getElementById(nid).className='pill-btn'+(val?'':' p-no');
+  document.getElementById(yid).className='pill-btn'+(val?' p-yes':'');
+  if(save)dSt[key]=val;
+  if(key==='email')document.getElementById('d-edate-wrap').style.display=val?'flex':'none';
+}
+
+function addInstr(inst) {
+  const w=document.getElementById('instr-rows');
+  const r=document.createElement('div'); r.className='instr-row';
+  const iOpts=INSTRS.map(i=>`<option value="${i}" ${inst&&inst.instrument===i?'selected':''}>${i}</option>`).join('');
+  const saved=(inst&&inst.teaching_comfort?inst.teaching_comfort.split(',').map(s=>s.trim()):[]);
+  const lChecks=LEVELS.map(l=>`<label class="ck-label ${saved.includes(l)?'on':''}"><input type="checkbox" value="${l}" ${saved.includes(l)?'checked':''} onchange="this.closest('label').classList.toggle('on',this.checked)">${l}</label>`).join('');
+  r.innerHTML=`<select><option value="">— Instrument —</option>${iOpts}</select><div style="flex:2"><div style="font-size:0.7rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:0.3rem">Levels (multi-select)</div><div class="check-group">${lChecks}</div></div><button class="instr-remove" onclick="this.parentElement.remove()">✕</button>`;
+  w.appendChild(r);
+}
+
+async function saveDrawer() {
+  const pid=parseInt(document.getElementById('d-pid').value); if(!pid)return;
+  const instrs=[...document.querySelectorAll('#instr-rows .instr-row')].map(r=>({
+    instrument:r.querySelector('select').value,
+    teaching_comfort:[...r.querySelectorAll('input:checked')].map(c=>c.value).join(', ')||null
+  })).filter(i=>i.instrument);
+  const payload={
+    person_id:pid,
+    email_sent:dSt.email||0, email_sent_date:document.getElementById('d-edate').value||null,
+    role_clarification_needed:dSt.rneed||0, role_clarification_received:dSt.rneed||0,
+    schedule_clarification_needed:dSt.sneed||0, schedule_clarification_received:dSt.sneed||0,
+    follow_up_needed:dSt.followup||0,
+    avail_mon:document.getElementById('d-mon').value||null,avail_tue:document.getElementById('d-tue').value||null,
+    avail_wed:document.getElementById('d-wed').value||null,avail_thu:document.getElementById('d-thu').value||null,
+    avail_fri:document.getElementById('d-fri').value||null,avail_sat:document.getElementById('d-sat').value||null,
+    notes:document.getElementById('d-notes').value||null,
+  };
+  try {
+    await fetch(`${API}/outreach`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    await fetch(`${API}/volunteer_instruments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person_id:pid,instruments:instrs})});
+    toast('✅ Saved','success'); closeDrawer(); loadOutreach();
+  } catch(e){toast('Save failed','error');}
+}
+
+function toast(msg,type='success') {
+  const el=document.getElementById('toast');
+  document.getElementById('t-msg').textContent=msg;
+  document.getElementById('t-icon').textContent=type==='success'?'✅':'❌';
+  el.className=`toast ${type} show`;
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),4000);
+}
+</script>
+</body>
+</html>
