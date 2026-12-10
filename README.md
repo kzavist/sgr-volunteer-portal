@@ -1,25 +1,25 @@
 # SGR Volunteer & Camper Management System
 
-A locally-hosted operations and data management system built to replace fully manual processes at a community youth music education nonprofit. Designed, scoped, and prototyped by a non-developer PM with healthcare domain experience, SQL background, and a focus on privacy-first, scalable architecture.
+A local operations and data system for a community youth music education nonprofit, built to replace volunteer and camper tracking done by hand. I'm a product manager with a SQL background, not a developer. I set the requirements, made the design decisions and wrote the scope, and I built it with Claude as my development collaborator.
 
 ---
 
 ## The Problem
 
-In year two of operations, all volunteer and camper data was tracked manually — across email threads, paper forms, and memory. There was no single source of truth, no way to query compliance status, no history of who attended what year, and no infrastructure to support growth.
+In year two of operations, all volunteer and camper data was tracked by hand, across email threads, paper forms, and memory. There was no single source of truth, no way to query compliance status, no history of who attended what year, and no infrastructure to support growth.
 
-As Program and Operations Lead, I needed to move toward automation while building a foundation that could scale — without locking the organization into decisions that would be hard to undo later.
+As Program and Operations Lead, I needed to move toward automation while building a foundation that could scale, without locking the organization into decisions that would be hard to undo later.
 
 ---
 
-## What This Project Demonstrates
+## Design Approach
 
-This is not a tutorial project. It was built to solve a real operational problem with real constraints:
+This was built to solve a real operational problem with real constraints:
 
-- **Privacy-first architecture** — All data including background checks, medical information, and minor (camper) records stays local. No cloud database, no third-party services, no PII exposure risk.
-- **PM thinking in code** — Every design decision has a rationale: schema normalization to support longitudinal queries, SGR IDs as permanent identifiers to survive email/name changes, generated columns for compliance date math, change history logging for safety-critical fields.
-- **Iterative scoping** — Features were prioritized by operational urgency, not technical interest. Background check compliance before dashboards. Core data import before automation. Foundations before analytics.
-- **Honest tradeoffs** — SQLite over Postgres because the org doesn't have a server yet and simplicity beats capability at this stage. Local HTML portal over a hosted app for the same reason. These are documented decisions, not accidents.
+- **Privacy-first architecture**: All data including background checks, medical information, and minor (camper) records stays local. No cloud database, no third-party services, no PII exposure risk.
+- **Reasoned design decisions**: Each choice has a rationale: schema normalization to support longitudinal queries, SGR IDs as permanent identifiers to survive email/name changes, generated columns for compliance date math, change history logging for safety-critical fields.
+- **Iterative scoping**: Features were prioritized by operational urgency, not technical interest. Background check compliance before dashboards. Core data import before automation. Foundations before analytics.
+- **Tradeoffs**: SQLite over Postgres because the org doesn't have a server yet and simplicity beats capability at this stage. Local HTML portal over a hosted app for the same reason. These are documented decisions, not accidents.
 
 ---
 
@@ -27,7 +27,7 @@ This is not a tutorial project. It was built to solve a real operational problem
 
 | Layer | Technology | Why |
 |---|---|---|
-| Database | SQLite | Zero infrastructure, single file, portable, HIPAA-adjacent for local PII |
+| Database | SQLite | Zero infrastructure, single file, portable, Keeps sensitive data on one local machine |
 | Import pipeline | Python 3 | Cross-platform, no dependencies beyond stdlib |
 | Admin portal | Vanilla HTML/CSS/JS | No framework overhead, runs locally without a build step |
 | Local API | Python HTTPServer | Bridges the portal to the DB without external dependencies |
@@ -58,12 +58,12 @@ Google Forms (Volunteer)       Google Forms (Camper)
 
 **20 tables, 7 pre-built views.** Key design decisions:
 
-- **`people` as master record** — Volunteers and campers share one table with flags. A former camper who becomes a volunteer has one continuous record, not two. The pipeline from camper to volunteer is queryable.
-- **Permanent `sgr_id`** — Format `SGR-0001`. Never changes even if email, name, or role changes. Solves the UUID problem without requiring a login system.
-- **`background_checks` as separate table with full history** — Not a field on the volunteer record. Each check is its own row with type, date, result, and auto-calculated expiry. Multiple check types per person supported.
-- **`people_change_history`** — Any update to safety-critical fields (medical conditions, allergies, interference notes) is logged with old value, new value, timestamp, and a `is_safety_critical` flag. Audit trail without complexity.
-- **`camp_attendance` for longitudinal tracking** — One row per person per year per role. Supports "how many camps has this volunteer attended" and "what year did this camper first come" without any aggregation gymnastics.
-- **Camper-volunteer guardian linking** — When a volunteer's email matches a camper's parent email on import, the relationship is auto-detected and stored. Queryable without manual entry.
+- **`people` as master record**: Volunteers and campers share one table with flags. A former camper who becomes a volunteer has one continuous record, not two. The pipeline from camper to volunteer is queryable.
+- **Permanent `sgr_id`**: Format `SGR-0001`. Never changes even if email, name, or role changes. Solves the UUID problem without requiring a login system.
+- **`background_checks` as separate table with full history**: Not a field on the volunteer record. Each check is its own row with type, date, result, and auto-calculated expiry. Multiple check types per person supported.
+- **`people_change_history`**: Any update to safety-critical fields (medical conditions, allergies, interference notes) is logged with old value, new value, timestamp, and a `is_safety_critical` flag. Audit trail without complexity.
+- **`camp_attendance` for longitudinal tracking**: One row per person per year per role. Supports "how many camps has this volunteer attended" and "what year did this camper first come" without any aggregation gymnastics.
+- **Camper-volunteer guardian linking**: When a volunteer's email matches a camper's parent email on import, the relationship is auto-detected and stored. Queryable without manual entry.
 
 ---
 
@@ -87,7 +87,7 @@ The portal runs locally in any browser. No internet connection required after in
 **Outreach Tracker**
 - Email sent toggle + date
 - Role confirmed / Schedule confirmed per volunteer
-- Follow Up Needed flag — surfaces volunteers who haven't responded
+- Follow Up Needed flag: surfaces volunteers who haven't responded
 - Day-by-day availability entry for camp week
 - Instrument teaching assignments with multi-select skill levels
 - Sort: Follow Up needed → Not emailed → Emailed (alphabetical)
@@ -101,7 +101,7 @@ The portal runs locally in any browser. No internet connection required after in
 python3 sgr_sync.py
 ```
 
-Runs both volunteer and camper imports in sequence. Safe to run repeatedly — existing records are updated, not duplicated.
+Runs both volunteer and camper imports in sequence. Safe to run repeatedly. Existing records are updated, not duplicated.
 
 **Duplicate handling:**
 - Volunteers (`import_volunteers.py`): matched by email. Multiple submissions resolved to latest timestamp.
@@ -168,13 +168,10 @@ python3 sgr_server.py
 
 Built for a youth music education nonprofit in its second year of operation. The org runs an annual week-long camp serving girls and gender-expansive youth, with 20+ volunteers across Soul Squad and Roadies Crew roles, and 20+ campers per session.
 
-The system was designed to grow with the organization — not to over-engineer year two, but to avoid decisions that would require rebuilding in year five.
+The system was designed to grow with the organization, not to over-engineer year two, but to avoid decisions that would require rebuilding in year five.
 
 ---
 
 ## Author
 
-Program and Operations Lead at the organization. Background in healthcare operations, EDI analysis, and product management across startups and enterprise. Google Data Analytics Certificate. Machine Learning for Product Managers (Duke). This project was built using Claude as a development collaborator — the product decisions, architectural tradeoffs, and operational requirements are mine.
-# sgr-volunteer-portal
-# sgr-volunteer-portal
-# sgr-volunteer-portal
+Program and Operations Lead at the organization. Background in healthcare technology, business analysis, and product management across startups and enterprise. Google Data Analytics Certificate. Machine Learning for Product Managers (Duke). This project was built using Claude as a development collaborator. The product decisions, architectural tradeoffs, and operational requirements are mine.
